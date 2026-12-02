@@ -22,21 +22,24 @@ theme_set(theme_bw())
 # read data in from csv provided
 ab_data <- read.csv("ab_test.csv")
 
-# get an overview od fata from csv
+# get an overview of data from csv
 glimpse(ab_data)
 ```
-### Design of design used
-The design of this test used is of a two sample (A/B), randomized study used between subjects with an experimental design.
+## Design of design used
+The design of this test used is of a two sample (A/B),between subjects with an experimental design.
 The data in the csv is split into 3 columns (Variant, Time, Resolved). The Variant and Resolved Columns contain data which are of type string characters and the column Time contains double numeric values.
 There are 300 rows of data which based on assignment objectives, it symbolises there are 300 unique visitors to the website tracked for Time spent on site and the proportion of items which have been resolved to the observed of the current website.
-They were randomly split unknowingly into whether they saw the new variant on the site or not with each participant given a variant of A or B meaning old site or new site. Participants in this study were unaware of if they were part of the study or not.
+It has been assumed that the customers/participants were randomly split to each variant type and were not aware they were part of the test, brief provided does not confirm or deny this.
 The responses were Time which is continuous metric and resolved which is binary and the between subject factor being Variant which has two levels A or B.
 We are aiming to show if the new site is better than the current site in terms of an improved (average) visit through time and the proportion of items resolved.
 
-### Concern of the study design
+## Concern of the study design
 There are some concerns regarding the study design which I have listed below:
-Size of the study - while there are 300 unique visitors tracked for responses and it does help with sampling the statistical possibility to detect if there are or will be significant shifts in the Time variable means, it doesnt give us enough evidence to ascertain the proportion of the difference between the two variants.
-Possibility of confounding Variables - We can't say if the users tracked were tracked at random periods of the day or of days of the week or weeks of the month so we cannot say if traffic to the website at the particular times differed from one another - example if its during black friday for 150 of the users tracked and a normal tuesday for the other 150 users and this leads to questioning the data for confounding variables.
+
+  - Size of the study: while there are 300 unique visitors tracked for responses and it does help with sampling the statistical possibility to detect if there are or will be significant shifts in the Time variable means, it doesnt give us enough evidence to ascertain the proportion of the difference between the two variants.
+  - The allocation of customers / participants has not been confirmed as random.
+  - It is not known if shorter time on site is a benefit to this study
+  - Possibility of confounding Variables: We can't say if the users tracked were tracked at random periods of the day or of days of the week or weeks of the month so we cannot say if traffic to the website at the particular times differed from one another - example if its during black friday for 150 of the users tracked and a normal tuesday for the other 150 users and this leads to questioning the data for confounding variables.
 
 ## Numerical Summaries
 ```{r}
@@ -50,7 +53,7 @@ ab_data %>% group_by(Variant)%>%
             Min = min(Time),
             Max = max(Time))
 
-# Resoved by Variant
+# Resolved by Variant
 ab_data %>% 
   count(Variant, Resolved) %>%
   group_by(Variant) %>%
@@ -61,10 +64,12 @@ ab_data %>%
 table1(~ Resolved | Variant, data=ab_data)
 
 ```
-```{r}
-# Graphical summaries of the data
 
-# Boxplot for Time and Variant
+The Numerical summaries show us that each of the variants in the sample have 150 customers which shows balancing among the groups. The mean visit time for site B was 207.2 secs, which when compared to A (current site) is 290.1 secs. The new website variant offers a reduction of 83 secs on average for site visit time. The median values for B(212 secs) and A(291 secs) tell something similar overall which would mean that the mean values are not being driven by outliers in the data. Variant B shows more variability to A in standard deviation (50.4 v 36.7 secs) and in range (IQR 69.3 v 49.3 secs). Finally, for Variant B 60% of the queries were resolved while for variant A 49.3% of the queries were resolved which is a difference of 10.7%
+
+## Graphical summaries of the data
+```{r}
+# Boxplot for Time by resolved
 ggplot(ab_data, aes(x = Resolved, y = Time, colour = Resolved)) + 
   geom_boxplot() +
   labs(title = "Time spent on site by whether the query was resolved (Yes/No)",
@@ -74,41 +79,60 @@ ggplot(ab_data, aes(x = Resolved, y = Time, colour = Resolved)) +
   stat_summary(fun = mean, geom="point", shape = 21, size = 5, colour = "skyblue", fill="blue") +
   theme_minimal() +
   theme(legend.position = "none")
-
 ```
+
+
+Time by resolved boxplot shows customers whose queries were resolved spent less time on the site overall. However, there is significant overlap and difference is small. This is likely to reflect variant rather than resolution as Variant B has shorter visit times and higher resolution so the queries are disproportionate to variant B. Av B boxplot comparison is more highly valued here.
+
+```{r}
+# Boxplot for Time by Variant
+ggplot(ab_data, aes(x = Variant, y = Time, colour = Variant)) +
+  geom_boxplot() +
+  stat_summary(fun = mean, geom = "point", shape = 21, size = 4, fill = "blue") +
+  labs(title = "Visit time based on website variant",
+       subtitle = "Blue point showing mean value",
+       y = "Time (Sec)", x = "Variant") +
+  theme(legend.position = "none")
+```
+
+### Boxplots
+The boxplots show very little to no overlap between the middle 50% of the two variants however as seen B is clearly on the lower side.
 
 ```{r}
 # Density plot used with rainclouds
-ggplot(ab_data, aes(x = Time,
-                    y = Resolved,
-                    fill = ..x..)) +
+ggplot(ab_data, aes(x = Time, y = Variant, fill = after_stat(x))) +
   geom_density_ridges_gradient(jittered_points = TRUE, position = "raincloud",
                                alpha = 0.7, scale = 0.9) +
-  scale_fill_viridis(name="Resolved", option = "E") +
-  labs(x = "Duery Execution Resolved", y = "") +
-  labs(colour="Resolved") +
-  ggtitle("Was the Query resolved?")
+  scale_fill_viridis(name = "Time (sec)", option = "E") +
+  labs(title = "Distribution of visit time by website variant",
+       x = "Time (sec)", y = "Variant")
 ```
 
+### Histogram of the distributions
 ```{r}
-# Histogram of the distributions
 ggplot(ab_data, aes(x=Time)) +
   geom_histogram(bins=20) +
+  labs(title = "Histogram of visit time by variant", x = "Time (sec)", y = "Count") +
   facet_wrap(~ Variant) +
   theme_minimal()
 ```
 
+The histogram plots show us that Variant A is somewhat symmetric while Variant B is spread more widely and is a flatter shape than A overall, however there is no strong skew on it or on A either.
+
+### Normality checks with QQ plots
 ```{r}
-# Normality checks with QQ plots
 ggplot(ab_data, aes(sample = Time)) +
   stat_qq() + stat_qq_line() +
+  labs(title = "Normal QQ plots of visit time by variant",
+     x = "Theoretical quantiles", y = "Sample quantiles (sec)") +
   facet_wrap(~ Variant) + 
   theme_minimal()
 ```
 
+We are checking for normality in both variants. In Variant A, points are all following the line very closely which means we can assume normality. For variant B, the points don't follow the line as closely however, they mostly stick to the line with the slight differences being in the tails which means that the data is less extreme than a normal distribution may predict.
 
+### Bar chart for if query was resolved for each variant
 ```{r}
-# Bar chart for if query was resolved for each variant
 ggplot(ab_data, aes(x = Variant, fill = Resolved)) + 
   geom_bar(position = "fill", width = 0.6) + 
   scale_y_continuous(name = "Proportion of Queries Resolved",
@@ -120,39 +144,79 @@ ggplot(ab_data, aes(x = Variant, fill = Resolved)) +
 ```
 
 ## Formal Analysis
-```{r}
-### Hypothesis Testing
-#### Two sample t test
-t.test(Time ~ Variant, data = ab_data)
 
+Hypothesis Testing - Time (H0/H1)
+
+H0: μA = μB
+
+H1: μA > μB (A mean visit time is shorter on the new site).
+
+Significance level α = 0.05. A shorter visit time is taken to be an improvement.
+
+```{r}
 #### individual sample t tests
-t.test(ab_data$Time[ab_data$Variant == 'A'])$conf.int
-t.test(ab_data$Time[ab_data$Variant == 'B'])$conf.int
+aTime <- ab_data$Time[ab_data$Variant == 'A']
+bTime <- ab_data$Time[ab_data$Variant == 'B']
+t.test(aTime)$conf.int
+t.test(bTime)$conf.int
+
+#### One Sided Test
+t.test(aTime, bTime, alternative = "greater")
+t.test(aTime, bTime)
 
 #### Wilcoxon Test without assuming normality
 wilcox.test(Time ~ Variant, data = ab_data, conf.int = TRUE)
 
-#### a random customer will have a visit through time on the new site of less than three minutes;
-bTime <- ab_data$Time[ab_data$Variant == "B"]
+```
+The One sided welch t-test gives us a value of t = 16.29, df = 272.34 and a p < 0.001 so we can reject the hypothesis (H0). There is some very strong evidence to show mean site visit is shorter on the new site variant. The two sided 95% confidence interval for aTime - bTime is (73.0, 93.0) so in this case we can say we are 95% confident that the new variant on the site will reduce the mean visit time by between 73 and 93 seconds. The wilcoxon rank sum test brings the same conclusion, p < 0.001, estimated shift = 82.6 secs and a 95% confidence interval of 71.8 to 93.0, so we can assume the result does not depend on the normality assumption.
+
+## Hypothesis Testing - Resolved?
+
+H0: pA = pB H1: pA < pB (the new site resolves a higher proportion of queries). α = 0.05.
+
+Two sample proportional test on resolved
+
+```{r}
+#### Queries resolved per variant
+aResolved <- sum(ab_data$Resolved[ab_data$Variant == "A"] == "Yes")
+bResolved <- sum(ab_data$Resolved[ab_data$Variant == "B"] == "Yes")
+
+#### Get the number of customers for each variant
+aTotal <- sum(ab_data$Variant == "A")
+bTotal <- sum(ab_data$Variant == "B")
+
+#### One sided Test
+prop.test(c(aResolved, bResolved), c(aTotal, bTotal), alternative = "less")
+
+
+#### Two Sided test
+prop.test(c(aResolved, bResolved), c(aTotal, bTotal))
+```
+
+The one sided two proportion test gives us values of X2 = 3.03, p = 0.041 and so this means at the 5% level we will reject the Hypothesis. There is available evidence that the new site variant resolves a higher proportion of queries (60% v 49.3%) however, the  evidence supplied is weak. The two sided 95% Confidence Interval for A Resolved and B resolved is (-0.225, 0.012) which of course includes 0 value which means that we cannot rule out a difference of zero at the two sided level and the improvement could be anywhere from 1 to 22 % points.
+
+### A random customer will have a visit through time on the new site of less than three minutes;
+```{r}
 pnorm(180, mean = mean(bTime), sd = sd(bTime))
 
 mean(bTime < 180)
-
-
-#### at least 70% of queries on the new site will be resolved in a day where it is assumed that 55 customers visit the site in a day.
-
-#### Get at least 70% using ceiling function in R
-minAmount <- ceiling(0.7 *55)
-minAmount
-
-bResolved <- mean(ab_data$Resolved[ab_data$Variant == "B"] == "Yes")
-1 - pbinom(38, size=55, prob = bResolved)
-
-### Interval Estimates
 ```
 
+If we can assume that the site visit time on Variant B is normally distributed with a mean value of 207.2 secs and a standard deviation of 50.4 secs then P(Time < 180) is equal to 0.295, which means that roughly 30% of customers would be expected to finish the site visit in under three minutes. In the sample provided the observed proportion of visits under 180 secs was 32.7% which is extremely close supporting the normal approximation.
+
+### At least 70% of queries on the new site will be resolved in a day where it is assumed that 55 customers visit the site in a day.
 ```{r}
-## 95% /95% tolerance interval
+#### Get at least 70% using ceiling function in R
+minAmount <- ceiling(0.7 *55)
+
+bResolvedProp <- mean(ab_data$Resolved[ab_data$Variant == "B"] == "Yes")
+1 - pbinom(minAmount - 1, size=55, prob = bResolvedProp)
+```
+
+With 55 customers then at least 70% resolved means that at least 39 queries (0.7 * 55 = 38.5, rounding upwards). We take X ~ Binomial(55, 0.60) which uses variant Bs sample as P(X >= 39) = 0.063, which means 6% of the days would be expected to reach 70% target achievement. This again would assume that customers are independent in this study and that 0.6 is the true resolution rate.
+
+## 95% / 95% Tolerance Interval
+```{r}
 ### tolerance interval on the Variant A
 normtol.int(ab_data$Time[ab_data$Variant == "A"], alpha = 0.05, P = 0.95, side = 2)
 
@@ -160,4 +224,19 @@ normtol.int(ab_data$Time[ab_data$Variant == "A"], alpha = 0.05, P = 0.95, side =
 normtol.int(ab_data$Time[ab_data$Variant == "B"], alpha = 0.05, P = 0.95, side = 2)
 ```
 
+Variant B Lower: 97.4
+Variant B Upper: 316.9
 
+Variant A Lower: 210.2
+Variant A Upper: 370.1
+
+For Variant B, We are 95% confident that at least 95% of customers on the new variant of the site will have a visit time of between 97.4 and 316.9 Secs.
+For Variant A: We are 95% confident that at least 95% of customers on the old variant of the site will have a visit time of between 210.2 and 370.1 Secs
+These are wider than the confidence intervals for the mean (B: 199.0 to 215.3 Secs) because tolerance intervals cover individual customers not the average customer. Tolerance interval assumes normality which the QQ plots are reasonably supportive of for variant B.
+The Interval at B variant is well below variant A: Variant B lower limit is 97.4 secs while lower limit for variant A is 210.2 secs. The A lower limit seems close to the Mean of variant B at 207 secs. However, as observed we can see that Variant B has a wider interval of 219.5 secs compared to 159.9 secs for variant A due in part to Variant B being more variable as evidenced by the standard deviation for B being 50.4 whereas for A it is 36.7 secs.
+
+## Conclusion
+There is a large reduction in time of roughly about 83 secs, confirmed with the Wilcoxon test and a confidence interval of 73 to 93. This is close to a 29% shorter time so the difference is practically significant to us.
+In terms of resolved queries, there is roughly an 11% point improvement which appears to be significantly one-sided with a P value of 0.041. The two-sided Confidence interval includes 0.
+When B Variant is considered only 30% of the visits are under 3 minutes and the daily target of 70% is only going to be met 6% of days.
+There are some things which need to be considered however, the allocation of the participants in the study have not been declared as being randomised. There is the possibility of confounding Time period variables (i.e time of day and time of year matter here). and that the sample size of 300 overall participants make it difficult to make confident predictions on if the new variant of the site will make a noticeable consistent difference. However, based on the study that was conducted and on the analysis I have shown above it would make sense to make the change on the site from Variant A to Variant B. Variant B is clearly better than A on time and is close to as good as and likely better than Variant A o query resolution. It would be advisable to continue monitoring the situation and the query resolution or conduct a follow up more thorough and broad test on the variants before confirming this improvement as accurate.
